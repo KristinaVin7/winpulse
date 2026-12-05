@@ -1,0 +1,60 @@
+name: Windows Storage release
+on:
+  push:
+    branches: ['release/storage-v0.3.0']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: storage-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Test and build portable package
+        shell: pwsh
+        run: ./build.ps1
+      - name: Verify the frozen executable
+        shell: pwsh
+        run: |
+          $report = Join-Path $PWD 'dist/frozen-smoke.json'
+          $process = Start-Process -FilePath 'dist/WinPulse-Storage-0.3.0/WinPulse-Storage.exe' -ArgumentList @('--self-test', $report) -PassThru -WindowStyle Hidden
+          if (-not $process.WaitForExit(60000)) { $process.Kill(); throw 'Frozen self-test timed out' }
+          if (-not (Test-Path $report)) { throw 'Frozen report missing' }
+          $result = Get-Content $report -Raw | ConvertFrom-Json
+          if (-not $result.success) { Get-Content $report; throw 'Frozen self-test failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WinPulse-Storage-0.3.0-windows-x64
+          path: |
+            dist/WinPulse-Storage-0.3.0-windows-x64.zip
+            dist/WinPulse-Storage.exe
+            dist/SHA256SUMS.txt
+            dist/frozen-smoke.json
+  draft:
+    if: github.ref == 'refs/heads/release/storage-v0.3.0'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: WinPulse-Storage-0.3.0-windows-x64
+          path: release-assets
+      - name: Prepare draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v0.3.0 >/dev/null 2>&1; then
+            echo 'Release v0.3.0 already exists; leaving it untouched. Build artifacts remain available.'
+          else
+            gh release create v0.3.0 --draft --target "$GITHUB_SHA" --title 'WinPulse Storage 0.3.0' --notes-file RELEASE-NOTES.md release-assets/*
+          fi

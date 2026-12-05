@@ -4,14 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "krsq-winpulse"
-version = "0.2.0"
-description = "Read-only resource-pressure diagnostics for Windows and a portable subset on Linux/macOS"
+version = "0.3.0"
+description = "Windows storage explorer with conservative recycle-only cleanup and resource diagnostics"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["psutil>=5.9"]
 
+[project.optional-dependencies]
+desktop = ["pywin32==312; sys_platform == 'win32'"]
+build = ["pyinstaller==6.22.3", "pyinstaller-hooks-contrib==2026.10"]
+
 [project.scripts]
 winpulse = "winpulse:main"
+winpulse-storage = "storage_ui:main"
 
 [tool.setuptools]
-py-modules = ["winpulse"]
+py-modules = ["winpulse", "storage", "storage_ui", "windows_recycle"]
