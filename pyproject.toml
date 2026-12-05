@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "krsq-winpulse"
+version = "0.2.0"
+description = "Read-only resource-pressure diagnostics for Windows and a portable subset on Linux/macOS"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["psutil>=5.9"]
+
+[project.scripts]
+winpulse = "winpulse:main"
+
+[tool.setuptools]
+py-modules = ["winpulse"]
